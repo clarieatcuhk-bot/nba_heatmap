@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>NBA标准半场投篮图</title>
+
+<script src="https://d3js.org/d3.v7.min.js"></script>
+
+<style>
+body {
+    text-align: center;
+    background: #f5f5f5;
+}
+
+svg {
+    background: #d2a679;
+}
+</style>
+</head>
+
+<body>
+
+<h2>NBA标准半场投篮分布（精确坐标）</h2>
+<input type="file" id="fileInput">
+
+<svg id="court" width="500" height="470"></svg>
+
+<script>
+
+    const width = 500;
+    const height = 470;   // ⬅️ 加高画布
+    
+    const svg = d3.select("#court")
+        .attr("width", width)
+        .attr("height", height);
+    
+    // ✅ 标准坐标
+    const xScale = d3.scaleLinear()
+        .domain([-250,250])
+        .range([0, width]);
+    
+    // ✅ 关键：给篮筐下方留空间
+    const yScale = d3.scaleLinear()
+        .domain([-2, 470])
+        .range([height, 0]);
+    
+        function drawCourt() {
+
+svg.selectAll("*").remove();
+const g = svg.append("g");
+
+const lw = 1.5;
+
+// ===== 篮筐 =====
+g.append("circle")
+    .attr("cx", xScale(0))
+    .attr("cy", yScale(0))
+    .attr("r", 7.5)
+    .attr("fill", "none")
+    .attr("stroke", "black");
+
+// ===== 篮板 =====
+g.append("line")
+    .attr("x1", xScale(-30))
+    .attr("x2", xScale(30))
+    .attr("y1", yScale(-7.5))
+    .attr("y2", yScale(-7.5))
+    .attr("stroke", "black");
+
+// ===== 禁区（外框）=====
+g.append("rect")
+    .attr("x", xScale(-80))
+    .attr("y", yScale(190))
+    .attr("width", xScale(80) - xScale(-80))
+    .attr("height", yScale(0) - yScale(190))
+    .attr("fill", "none")
+    .attr("stroke", "black");
+
+// ===== 罚球圆 =====
+const ftCircleTop = d3.arc()
+    .innerRadius(60)
+    .outerRadius(60)
+    .startAngle(Math.PI)
+    .endAngle(180);
+
+g.append("path")
+    .attr("d", ftCircleTop())
+    .attr("transform", `translate(${xScale(0)}, ${yScale(190)})`)
+    .attr("fill", "none")
+    .attr("stroke", "black");
+
+// ===== restricted area =====
+const restricted = d3.arc()
+    .innerRadius(40)
+    .outerRadius(40)
+    .startAngle(Math.PI)
+    .endAngle(180);
+
+g.append("path")
+    .attr("d", restricted())
+    .attr("transform", `translate(${xScale(0)}, ${yScale(0)})`)
+    .attr("fill", "none")
+    .attr("stroke", "black");
+
+// ===== 三分线 =====
+const threeArc = d3.arc()
+    .innerRadius(237.5)
+    .outerRadius(237.5)
+    .startAngle(Math.PI)
+    .endAngle(180);
+
+g.append("path")
+    .attr("d", threeArc())
+    .attr("transform", `translate(${xScale(0)}, ${yScale(36)})`)
+    .attr("fill", "none")
+    .attr("stroke", "black")
+    .attr("stroke-width", lw);
+
+// ===== 底角三分 =====
+g.append("line")
+    .attr("x1", xScale(-220))
+    .attr("x2", xScale(-220))
+    .attr("y1", yScale(0))
+    .attr("y2", yScale(120))
+    .attr("stroke", "black");
+
+g.append("line")
+    .attr("x1", xScale(220))
+    .attr("x2", xScale(220))
+    .attr("y1", yScale(0))
+    .attr("y2", yScale(120))
+    .attr("stroke", "black");
+
+// ===== 中线 =====
+g.append("line")
+    .attr("x1", xScale(-250))
+    .attr("x2", xScale(250))
+    .attr("y1", yScale(422.5))
+    .attr("y2", yScale(422.5))
+    .attr("stroke", "black");
+}
+    
+    // ===== 投篮点 =====
+    function drawShots(data) {
+    
+        svg.append("g")
+            .selectAll("circle")
+            .data(data)
+            .enter()
+            .append("circle")
+            .attr("cx", d => xScale(d.LOC_X))
+            .attr("cy", d => yScale(d.LOC_Y))
+            .attr("r", 2.5)
+            .attr("fill", d => d.SHOT_MADE_FLAG ? "red" : "blue")
+            .attr("opacity", 0.7);
+    }
+    
+    // ===== 文件读取 =====
+    document.getElementById("fileInput").addEventListener("change", function(event){
+    
+        const file = event.target.files[0];
+        const reader = new FileReader();
+    
+        reader.onload = function(e){
+    
+            const data = JSON.parse(e.target.result);
+    
+            drawCourt();
+            drawShots(data);
+        };
+    
+        reader.readAsText(file);
+    });
+    
+    drawCourt();
+    
+    </script>
+</body>
+</html>
